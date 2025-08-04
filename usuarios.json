@@ -1,0 +1,13 @@
+{
+  "usuarios": {
+    "KOmsjDZXKJPxMzXpt4kQTnq4qK33": {
+      "tipo": "secretaria"
+    },
+    "rLU9IAmTg9OESRKNDRoBh8dTnAu2": {
+      "tipo": "professor"
+    },
+    "78rDn8RLfXcfvDlLLyoSMICv2Dh2": {
+      "tipo": "admin"
+    }
+  }
+}

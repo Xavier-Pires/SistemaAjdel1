@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel do Professor - A.J.DEL Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+  <link rel="shortcut icon" href="logo-ajdel.jpg" type="image/x-icon">
+</head>
+<body class="bg-blue-50 min-h-screen">
+  <header class="bg-blue-800 text-white p-4 flex flex-wrap items-center justify-between shadow">
+  <div class="flex items-center space-x-4">
+    <img src="logo-ajdel.jpg" alt="Logo A.J.DEL Center" class="h-12 w-auto rounded bg-white p-1" />
+    <h1 class="text-2xl font-bold">Painel do Professor - A.J.DEL Center</h1>
+  </div>
+  <button onclick="logout()" class="bg-red-600 text-white px-4 py-1 rounded hover:bg-red-500">Sair</button>
+</header>
+
+
+  <main class="p-4 max-w-screen-xl mx-auto grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+    <div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+      <h2 class="text-xl font-semibold text-blue-700 mb-2">Meus Dados</h2>
+      <p><strong>Nome:</strong> <span id="nomeProf"></span></p>
+      <p><strong>Email:</strong> <span id="emailProf"></span></p>
+      <p><strong>Cursos:</strong> <span id="cursosProf"></span></p>
+
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+      <h2 class="text-xl font-semibold text-blue-700 mb-2">Alunos Ativos (mês atual)</h2>
+      <ul id="listaAlunosAtivos" class="space-y-1 list-disc pl-5"></ul>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+      <h2 class="text-xl font-semibold text-blue-700 mb-2">Minhas Faltas (mês atual)</h2>
+      <ul id="listaFaltas" class="space-y-1 list-disc pl-5"></ul>
+    </div>
+
+    
+    <!-- (mantém o mesmo início do teu HTML até aqui...) -->
+
+<div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+  <h2 class="text-xl font-semibold text-blue-700 mb-2">Salário Estimado</h2>
+  <p id="salarioBruto" class="text-lg">Salário Bruto: --</p>
+  <p id="descontoTotal" class="text-lg text-red-600">Desconto por Faltas: --</p>
+  <p id="salarioLiquido" class="text-lg font-bold text-green-700">Salário Líquido: --</p>
+
+ <div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+    <p><strong>Legenda:</strong></p>
+    <ul class="list-disc ml-6">
+      <li>💰 Cada aluno ativo gera <strong>2000 Kz</strong></li>
+      <li>❌ Cada falta desconta <strong>800 Kz</strong></li>
+      <li>📆 Os cálculos são feitos com base no mês atual</li>
+    </ul>
+  </div>
+</div>
+
+<!-- (continua com o restante HTML normalmente...) -->
+
+  </main>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyByoeTjrhj4lKK54Vw8OuiOtLCl-Np7jkk",
+      authDomain: "ajdel1.firebaseapp.com",
+      databaseURL: "https://ajdel1-default-rtdb.firebaseio.com",
+      projectId: "ajdel1",
+      storageBucket: "ajdel1.appspot.com",
+      messagingSenderId: "118442055027",
+      appId: "1:118442055027:web:2996efbd5689074b046106"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const auth = firebase.auth();
+
+    function logout() {
+      auth.signOut().then(() => {
+        alert("Sessão encerrada!");
+        location.href = "index.html";
+      });
+    }
+
+    auth.onAuthStateChanged(user => {
+      if (user) {
+        const uid = user.uid;
+        carregarDadosProfessor(uid);
+      } else {
+        location.href = "index.html";
+      }
+    });
+
+    function carregarDadosProfessor(uid) {
+  const anoMes = new Date().toISOString().slice(0, 7);
+  let nome = "";
+
+  db.ref("professores/" + uid).once("value").then(snap => {
+    const prof = snap.val();
+    if (prof) {
+      nome = prof.nome;
+      const cursosTexto = Array.isArray(prof.cursos) ? prof.cursos.join(", ") : (prof.curso || "--");
+      document.getElementById("cursosProf").textContent = cursosTexto;
+      document.getElementById("nomeProf").textContent = nome;
+      document.getElementById("emailProf").textContent = prof.email;
+
+      // Buscar alunos ativos permanentes
+      db.ref(`alunosAtivosPorProfessor/${uid}`).once("value").then(snap => {
+        const lista = document.getElementById("listaAlunosAtivos");
+        lista.innerHTML = "";
+        const alunos = snap.val() || [];
+
+        alunos.forEach(nomeAluno => {
+          const li = document.createElement("li");
+          li.textContent = nomeAluno;
+          lista.appendChild(li);
+        });
+
+        // Calcular salário com base nas faltas
+        db.ref("faltas").orderByChild("professor").equalTo(nome).once("value").then(faltasSnap => {
+          const faltas = Object.values(faltasSnap.val() || {}).filter(f => f.data?.startsWith(anoMes));
+          const totalFaltas = faltas.length;
+          const salarioBruto = alunos.length * 2000;
+          const desconto = totalFaltas * 800;
+          const salarioLiquido = salarioBruto - desconto;
+
+          document.getElementById("salarioBruto").textContent = `Salário Bruto: ${salarioBruto} Kz`;
+          document.getElementById("descontoTotal").textContent = `Desconto por Faltas: ${desconto} Kz`;
+          document.getElementById("salarioLiquido").textContent = `Salário Líquido: ${salarioLiquido} Kz`;
+
+          // Listar faltas
+          const listaF = document.getElementById("listaFaltas");
+          listaF.innerHTML = "";
+          faltas.forEach(f => {
+            const li = document.createElement("li");
+            li.textContent = `Data: ${f.data}`;
+            listaF.appendChild(li);
+          });
+        });
+      });
+    }
+  });
+}
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+{
+  "alunos": {
+    "id_do_aluno1": {
+      "nome": "Carlos",
+      "curso": "Informática",
+      "mensalidade": 10000
+    },
+    "id_do_aluno2": {
+      "nome": "Joana",
+      "curso": "Redes"
+    }
+  },
+
+  "professores": {
+    "id_prof1": {
+      "nome": "Prof. Pedro",
+      "curso": "Informática"
+    }
+  },
+
+  "cursos": {
+    "curso1": {
+      "nome": "Informática"
+    },
+    "curso2": {
+      "nome": "Redes"
+    }
+  },
+
+  "faltas": {
+    "falta1": {
+      "professor": "Prof. Pedro",
+      "data": "2025-07-01"
+    },
+    "falta2": {
+      "professor": "Prof. Pedro",
+      "data": "2025-07-02"
+    }
+  }
+}

@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin - A.J.DEL Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-storage-compat.js"></script>
+  <link rel="shortcut icon" href="logo-ajdel.jpg" type="image/x-icon">
+</head>
+<body class="bg-blue-50 min-h-screen">
+  <header class="bg-blue-800 text-white p-4 flex flex-wrap items-center justify-between shadow">
+  <div class="flex items-center space-x-4">
+    <img src="logo-ajdel.jpg" alt="Logo A.J.DEL Center" class="h-12 w-auto rounded bg-white p-1" />
+    <h1 class="text-2xl font-bold">Painel do Administrador - A.J.DEL Center</h1>
+  </div>
+  <button onclick="logout()" class="bg-red-600 text-white px-4 py-1 rounded hover:bg-red-500">Sair</button>
+</header>
+
+  <main class="p-4 max-w-screen-xl mx-auto grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+    <div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+
+      <h2 class="text-xl font-semibold text-blue-700">Total de Alunos</h2>
+      <p id="totalAlunos" class="text-3xl mt-2 font-bold">--</p>
+    </div>
+    <div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+
+      <h2 class="text-xl font-semibold text-blue-700">Total de Professores</h2>
+      <p id="totalProfessores" class="text-3xl mt-2 font-bold">--</p>
+    </div>
+    <div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+
+      <h2 class="text-xl font-semibold text-blue-700">Total de Cursos</h2>
+      <p id="totalCursos" class="text-3xl mt-2 font-bold">--</p>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+
+      <h2 class="text-xl font-semibold text-blue-700 mb-2">Cursos Ativos</h2>
+      <ul id="listaCursos" class="space-y-2 max-h-64 overflow-y-auto"></ul>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+
+      <h2 class="text-xl font-semibold text-blue-700 mb-2">Gráfico: Alunos por Curso</h2>
+      <canvas id="graficoAlunosCurso"></canvas>
+    </div>
+    <div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+
+      <h2 class="text-xl font-semibold text-blue-700 mb-2">Gráfico: Faltas por Professor</h2>
+      <canvas id="graficoFaltasProfessor"></canvas>
+    </div>
+<div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+
+  <h3 class="text-xl font-semibold text-blue-700 mb-2">Eliminar todas as faltas de todos os Professores</h2>
+  <canvas id="graficoFaltasProfessor"></canvas>
+  <button onclick="eliminarFaltas()" class="mt-4 bg-red-600 text-white px-4 py-2 rounded hover:bg-red-500">
+    Eliminar Todas as Faltas
+  </button>
+</div>
+
+    <div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+
+      <h2 class="text-xl font-semibold text-blue-700 mb-2">Cadastrar Novo Curso</h2>
+      <input type="text" id="nomeCurso" placeholder="Nome do curso" class="w-full p-2 border rounded mb-2" />
+      <button onclick="cadastrarCurso()" class="bg-blue-700 text-white px-4 py-2 rounded hover:bg-blue-600 w-full">Cadastrar Curso</button>
+    </div>
+
+
+    <div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+
+      <h2 class="text-xl font-semibold text-blue-700 mb-2">Cadastrar Novo Professor</h2>
+      <input type="text" id="nomeProfessor" placeholder="Nome" class="w-full p-2 border rounded mb-2" />
+      <input type="email" id="emailProfessor" placeholder="Email" class="w-full p-2 border rounded mb-2" />
+      <input type="password" id="senhaProfessor" placeholder="Senha" class="w-full p-2 border rounded mb-2" />
+     <select id="cursoProfessor" class="w-full p-2 border rounded mb-2" multiple size="5">
+</select>
+
+<small class="text-xs text-gray-500">Pressione Ctrl para selecionar vários cursos</small>
+
+      <button onclick="cadastrarProfessor()" class="bg-blue-700 text-white px-4 py-2 rounded hover:bg-blue-600 w-full">Cadastrar Professor</button>
+    </div>
+<div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+
+  <h2 class="text-xl font-semibold text-blue-700 mb-2">Cadastrar Novo Administrador</h2>
+  <input type="text" id="nomeAdmin" placeholder="Nome" class="w-full p-2 border rounded mb-2" />
+  <input type="email" id="emailAdmin" placeholder="Email" class="w-full p-2 border rounded mb-2" />
+  <input type="password" id="senhaAdmin" placeholder="Senha" class="w-full p-2 border rounded mb-2" />
+  <button onclick="cadastrarAdmin()" class="bg-blue-700 text-white px-4 py-2 rounded hover:bg-blue-600 w-full">
+    Cadastrar Administrador
+  </button>
+  <div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+  <h2 class="text-xl font-semibold text-blue-700 mb-2">Cadastrar Nova Secretária</h2>
+  <input type="text" id="nomeSecretaria" placeholder="Nome" class="w-full p-2 border rounded mb-2" />
+  <input type="email" id="emailSecretaria" placeholder="Email" class="w-full p-2 border rounded mb-2" />
+  <input type="password" id="senhaSecretaria" placeholder="Senha" class="w-full p-2 border rounded mb-2" />
+  <button onclick="cadastrarSecretaria()" class="bg-blue-700 text-white px-4 py-2 rounded hover:bg-blue-600 w-full">
+    Cadastrar Secretária
+  </button>
+</div>
+
+</div>
+
+    <div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+
+      <h2 class="text-xl font-semibold text-blue-700 mb-2">Professores Cadastrados</h2>
+      <ul id="listaProfessores" class="space-y-2 max-h-64 overflow-y-auto"></ul>
+    </div>
+
+<div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+  <h2 class="text-xl font-semibold text-blue-700 mb-2">Faltas Registradas</h2>
+  <ul id="listaFaltas" class="space-y-2 max-h-96 overflow-y-auto text-sm"></ul>
+</div>
+
+    <div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+
+      <h2 class="text-xl font-semibold text-blue-700 mb-2">Alunos Cadastrados</h2>
+      <ul id="listaAlunos" class="space-y-2 max-h-64 overflow-y-auto"></ul>
+    </div>
+
+
+
+    <!-- Alunos Ativos -->
+    <div class="bg-white rounded-2xl p-4 shadow hover:shadow-lg transition duration-300 transform hover:scale-105">
+
+      <h2 class="text-xl font-semibold text-blue-700 mb-4">Selecionar Alunos Ativos por Professor (Mensal)</h2>
+      <div id="gerenciadorAtivos" class="space-y-4"></div>
+      <button onclick="salvarAlunosAtivos()" class="mt-4 bg-blue-700 text-white px-4 py-2 rounded hover:bg-blue-600">
+        Salvar Seleções
+      </button>
+      
+
+    </div>
+   <section class="bg-white rounded-2xl p-6 shadow mb-6">
+      <h2 class="text-xl font-semibold text-blue-700 mb-2">Arrecadação Mensal</h2>
+      <p class="text-lg text-gray-800">
+        Total arrecadado em <span id="mesAtual" class="font-semibold text-blue-800"></span>:
+        <span id="valorArrecadado" class="text-green-700 font-bold text-xl">0 Kz</span>
+
+<section class="bg-white rounded-2xl p-6 shadow mb-6">
+  <h2 class="text-xl font-semibold text-blue-700 mb-2">Histórico de Arrecadações Mensais</h2>
+  <ul id="historicoArrecadacoes" class="list-disc pl-5 text-sm text-gray-700 space-y-1"></ul>
+</section>
+
+
+      </section>
+  </div>
+</div>
+<div class="bg-white rounded-lg shadow-md p-4 mt-8">
+  <h2 class="text-xl font-bold text-blue-600 mb-2">Pagamentos Registrados - Mês Atual</h2>
+  <ul id="listaPagamentosAdmin" class="list-disc pl-5 text-sm text-gray-700"></ul>
+</div>
+  <ul id="listaPagamentosProfessores" class="space-y-2 max-h-96 overflow-y-auto text-sm"></ul>
+  
+  </main>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyByoeTjrhj4lKK54Vw8OuiOtLCl-Np7jkk",
+      authDomain: "ajdel1.firebaseapp.com",
+      databaseURL: "https://ajdel1-default-rtdb.firebaseio.com",
+      projectId: "ajdel1",
+      storageBucket: "ajdel1.appspot.com",
+      messagingSenderId: "118442055027",
+      appId: "1:118442055027:web:2996efbd5689074b046106"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const storage = firebase.storage();
+    const auth = firebase.auth();
+
+    function logout() {
+      auth.signOut().then(() => {
+        alert("Sessão encerrada!");
+        location.href = "index.html";
+      });
+    }
+
+    function cadastrarCurso() {
+      const nome = document.getElementById("nomeCurso").value.trim();
+      if (nome) {
+        db.ref("cursos").push({ nome });
+        document.getElementById("nomeCurso").value = "";
+      }
+    }
+
+    function cadastrarProfessor() {
+  const nome = document.getElementById("nomeProfessor").value.trim();
+  const email = document.getElementById("emailProfessor").value.trim();
+  const senha = document.getElementById("senhaProfessor").value;
+  const select = document.getElementById("cursoProfessor");
+
+  // Obter todos os cursos selecionados
+  const cursosSelecionados = Array.from(select.selectedOptions).map(opt => opt.value);
+console.log("Cursos selecionados:", cursosSelecionados);
+
+
+  if (nome && email && senha && cursosSelecionados.length > 0) {
+    auth.createUserWithEmailAndPassword(email, senha).then(user => {
+      const uid = user.user.uid;
+
+      db.ref("professores/" + uid).set({ nome, email, cursos: cursosSelecionados });
+
+
+      db.ref("usuarios/" + uid).set({ tipo: "professor" });
+
+      alert(`Professor cadastrado com sucesso!\nEmail: ${email}\nSenha: ${senha}`);
+    }).catch(e => alert("Erro: " + e.message));
+  } else {
+    alert("Preencha todos os campos e selecione ao menos um curso.");
+  }
+}
+
+
+
+
+    function salvarAlunosAtivos() {
+  const checkboxes = document.querySelectorAll('#gerenciadorAtivos input[type="checkbox"]');
+  const dados = {};
+
+  checkboxes.forEach(cb => {
+    const profUid = cb.dataset.professor;
+    if (cb.checked) {
+      if (!dados[profUid]) dados[profUid] = [];
+      dados[profUid].push(cb.value);
+    }
+  });
+
+  Object.entries(dados).forEach(([uid, alunos]) => {
+    db.ref("alunosAtivosPorProfessor/" + uid).set(alunos);
+  });
+
+  alert("Alunos ativos atualizados!");
+}
+
+function eliminarAlunosAtivos() {
+  const anoMes = new Date().toISOString().slice(0, 7);
+  if (confirm("Tem certeza que deseja eliminar todos os alunos ativos deste mês?")) {
+    db.ref("alunosAtivosPorMes/" + anoMes).remove()
+      .then(() => {
+        alert("Alunos ativos deste mês foram eliminados com sucesso!");
+        document.getElementById("gerenciadorAtivos").innerHTML = "";
+        carregarDashboard(); // recarrega a lista de alunos ativos
+      })
+      .catch(error => {
+        alert("Erro ao eliminar: " + error.message);
+      });
+  }
+}
+
+    function carregarDashboard() {
+  // Resumo de Pagamento dos Professores
+  const listaPagProf = document.getElementById("listaPagamentosProfessores");
+  listaPagProf.innerHTML = "";
+
+  const anoMesAtual = new Date().toISOString().slice(0, 7);
+
+  Promise.all([
+    db.ref("professores").once("value"),
+    db.ref("alunos").once("value"),
+    db.ref("alunosAtivosPorProfessor").once("value"),
+    db.ref("faltas").once("value")
+  ]).then(([profSnap, alunoSnap, ativosSnap, faltasSnap]) => {
+    const professores = profSnap.val() || {};
+    const alunos = alunoSnap.val() || {};
+    const ativos = ativosSnap.val() || {};
+    const faltas = faltasSnap.val() || {};
+
+    const container = document.getElementById("gerenciadorAtivos");
+    container.innerHTML = "";
+
+    Object.entries(professores).forEach(([uid, prof]) => {
+      const div = document.createElement("div");
+      div.className = "border rounded p-4 mb-4 bg-white shadow";
+      const cursos = Array.isArray(prof.cursos) ? prof.cursos : [prof.curso];
+      div.innerHTML = `<h3 class="font-bold mb-2">${prof.nome} - ${cursos.join(", ")}</h3>`;
+
+      const box = document.createElement("div");
+      box.className = "grid grid-cols-2 gap-2";
+
+      Object.entries(alunos).forEach(([aid, aluno]) => {
+        if (cursos.includes(aluno.curso)) {
+          const label = document.createElement("label");
+          label.className = "flex items-center space-x-2";
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.value = aluno.nome;
+          cb.dataset.professor = uid;
+          cb.checked = (ativos[uid] || []).includes(aluno.nome);
+          label.appendChild(cb);
+          label.append(aluno.nome);
+          box.appendChild(label);
+        }
+      });
+
+      div.appendChild(box);
+      container.appendChild(div);
+
+      // Cálculo de salário
+      const alunosAtivos = ativos[uid] || [];
+      const salarioBruto = alunosAtivos.length * 2000;
+   
+      // Contar faltas do mês atual
+      let totalFaltasMes = 0;
+      Object.values(faltas).forEach(falta => {
+  if (falta.professorUid === uid && (falta.data || "").slice(0, 7) === anoMesAtual) {
+    totalFaltasMes++;
+        }
+      });
+
+      const desconto = totalFaltasMes * 800;
+      const salarioLiquido = salarioBruto - desconto;
+
+      const resumoDiv = document.createElement("div");
+      resumoDiv.className = "mt-3 text-sm text-blue-800";
+      resumoDiv.innerHTML = `
+        <p><strong>Salário Bruto:</strong> ${salarioBruto.toLocaleString()} Kz</p>
+        <p><strong>Desconto por Faltas:</strong> ${desconto.toLocaleString()} Kz</p>
+        <p><strong>Salário Líquido:</strong> <span class="text-green-600 font-bold">${salarioLiquido.toLocaleString()} Kz</span></p>
+      `;
+      div.appendChild(resumoDiv);
+    });
+  });
+
+  // Alunos
+  db.ref("alunos").on("value", snap => {
+    const alunos = snap.val() || {};
+    document.getElementById("totalAlunos").textContent = Object.keys(alunos).length;
+    const lista = document.getElementById("listaAlunos");
+    lista.innerHTML = "";
+    Object.entries(alunos).forEach(([id, aluno]) => {
+      const li = document.createElement("li");
+      li.className = "bg-gray-100 p-2 rounded flex justify-between items-center";
+      li.innerHTML = `
+        <div>
+          <strong>${aluno.nome}</strong> - ${aluno.curso}<br/>
+          Inscrição: ${aluno.inscricao || 0} Kz<br/>
+          <span class="text-sm text-gray-500">Matriculado em: ${aluno.dataMatricula || '--'}</span>
+        </div>
+        <button onclick="excluirAluno('${id}')" class="text-red-600 hover:underline ml-4">Excluir</button>
+      `;
+      lista.appendChild(li);
+    });
+  });
+
+  // Professores
+  db.ref("professores").on("value", snap => {
+    const professores = snap.val() || {};
+    document.getElementById("totalProfessores").textContent = Object.keys(professores).length;
+    const lista = document.getElementById("listaProfessores");
+    lista.innerHTML = "";
+    Object.entries(professores).forEach(([id, prof]) => {
+      const li = document.createElement("li");
+      li.className = "bg-blue-100 p-2 rounded flex justify-between items-center";
+      li.innerHTML = `
+        <span>${prof.nome} (${prof.email}) - ${Array.isArray(prof.cursos) ? prof.cursos.join(", ") : prof.curso || "--"}</span>
+        <button onclick="excluirProfessor('${id}')" class="text-red-600 hover:underline">Excluir</button>
+      `;
+      lista.appendChild(li);
+    });
+  });
+
+  // Cursos
+  db.ref("cursos").on("value", snap => {
+    const cursos = snap.val() || {};
+    document.getElementById("totalCursos").textContent = Object.keys(cursos).length;
+    const lista = document.getElementById("listaCursos");
+    const select = document.getElementById("cursoProfessor");
+    lista.innerHTML = "";
+    select.innerHTML = "";
+
+    Object.values(cursos).forEach(curso => {
+      const opt = document.createElement("option");
+      opt.value = curso.nome;
+      opt.textContent = curso.nome;
+      select.appendChild(opt);
+
+      const li = document.createElement("li");
+      li.className = "bg-blue-100 p-2 rounded";
+      li.innerHTML = `
+        <div class="flex justify-between items-center">
+          <span>${curso.nome}</span>
+          <button onclick="excluirCurso('${curso.nome}')" class="text-red-600 hover:underline">Excluir</button>
+        </div>
+      `;
+      lista.appendChild(li);
+    });
+  });
+
+  // Documentos
+  storage.ref("documentos").listAll().then(res => {
+    const lista = document.getElementById("listaDocumentos");
+    lista.innerHTML = "";
+    res.items.forEach(item => {
+      item.getDownloadURL().then(url => {
+        const li = document.createElement("li");
+        li.innerHTML = `<a href="${url}" target="_blank" class="text-blue-700 hover:underline">${item.name}</a>`;
+        lista.appendChild(li);
+      });
+    });
+  });
+
+  // Pagamentos
+  db.ref("pagamentos").on("value", snap => {
+    const pagamentos = snap.val() || {};
+    const lista = document.getElementById("listaPagamentos");
+    lista.innerHTML = "";
+    Object.values(pagamentos).forEach(p => {
+      const li = document.createElement("li");
+      li.className = "bg-green-100 p-2 rounded";
+      li.textContent = `${p.nome} pagou ${p.valor} Kz referente a ${p.mes} (${p.data})`;
+      lista.appendChild(li);
+    });
+  });
+
+  // Faltas
+  db.ref("faltas").on("value", snap => {
+    const faltas = snap.val() || {};
+    const listaFaltas = document.getElementById("listaFaltas");
+    listaFaltas.innerHTML = "";
+
+    Object.entries(faltas).forEach(([id, falta]) => {
+      const li = document.createElement("li");
+      li.className = "bg-red-50 border border-red-300 p-2 rounded flex justify-between items-center";
+      li.innerHTML = `
+        <div>
+          <strong>Professor:</strong> ${falta.professor}<br/>
+          <strong>Data:</strong> ${falta.data || "--"}
+        </div>
+        <button onclick="excluirFalta('${id}')" class="text-red-600 hover:underline">Excluir</button>
+      `;
+      listaFaltas.appendChild(li);
+    });
+  });
+}
+
+
+    // Gráfico de alunos por curso
+    db.ref("alunos").on("value", snap => {
+      const alunos = snap.val() || {};
+      const contagem = {};
+      Object.values(alunos).forEach(aluno => {
+        contagem[aluno.curso] = (contagem[aluno.curso] || 0) + 1;
+      });
+
+      const ctx = document.getElementById("graficoAlunosCurso").getContext("2d");
+      new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: Object.keys(contagem),
+          datasets: [{
+            label: "Alunos",
+            data: Object.values(contagem),
+            backgroundColor: "#3b82f6"
+          }]
+        }
+      });
+    });
+
+    // Gráfico de faltas por professor
+    db.ref("faltas").on("value", snap => {
+      const faltas = snap.val() || {};
+      const contagem = {};
+      Object.values(faltas).forEach(f => {
+        contagem[f.professor] = (contagem[f.professor] || 0) + 1;
+      });
+
+      const ctx = document.getElementById("graficoFaltasProfessor").getContext("2d");
+      new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: Object.keys(contagem),
+          datasets: [{
+            label: "Faltas",
+            data: Object.values(contagem),
+            backgroundColor: "#ef4444"
+          }]
+        }
+      });
+    });
+
+
+    function excluirCurso(nomeCurso) {
+  if (confirm(`Deseja excluir o curso "${nomeCurso}"?`)) {
+    db.ref("cursos").once("value").then(snapshot => {
+      snapshot.forEach(child => {
+        if (child.val().nome === nomeCurso) {
+          db.ref("cursos/" + child.key).remove();
+        }
+      });
+    });
+ }
+// Arrecadação Mensal (dinâmica e viva)
+const arrecadacaoEl = document.getElementById("arrecadacaoMensal");
+const mesAtual = new Date().toISOString().slice(0, 7); // formato: YYYY-MM
+let totalArrecadado = 0;
+
+db.ref("alunos").on("value", snapshot => {
+  const alunos = snapshot.val() || {};
+  totalArrecadado = 0;
+
+  Object.values(alunos).forEach(aluno => {
+    const dataMatricula = aluno.dataMatricula || "";
+    if (dataMatricula.startsWith(mesAtual)) {
+      const inscricao = parseFloat(aluno.inscricao || 0);
+      const mensalidade = parseFloat(aluno.mensalidade || 0);
+      totalArrecadado += inscricao + mensalidade;
+    }
+  });
+
+  arrecadacaoEl.textContent = totalArrecadado.toLocaleString() + " Kz";
+});
+
+}
+
+function excluirFalta(faltaId) {
+  if (confirm("Deseja realmente excluir esta falta?")) {
+    db.ref("faltas/" + faltaId).remove()
+      .then(() => {
+        alert("Falta excluída com sucesso.");
+      })
+      .catch(error => {
+        alert("Erro ao excluir falta: " + error.message);
+      });
+  }
+}
+
+function excluirProfessor(uid) {
+  if (confirm("Deseja excluir este professor?")) {
+    db.ref("professores/" + uid).remove();
+    db.ref("usuarios/" + uid).remove();
+    auth.getUser && auth.getUser(uid).then(user => user.delete());
+  }
+}
+
+function excluirAluno(uid) {
+  if (confirm("Deseja excluir este aluno?")) {
+    const agora = new Date();
+    const mesAtual = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}`;
+    const caminhoPagamento = `pagamentos/${mesAtual}/${uid}`;
+    const caminhoArrecadacao = `arrecadacao/${mesAtual}`;
+
+    // Busca os dados do aluno
+    db.ref("alunos/" + uid).once("value").then(snapshot => {
+      const aluno = snapshot.val();
+      if (!aluno) return;
+
+      const inscricao = parseFloat(aluno.inscricao || 0);
+
+      // Busca a mensalidade paga manualmente no mês atual
+      db.ref(caminhoPagamento).once("value").then(pagamentoSnapshot => {
+        const dadosPagamento = pagamentoSnapshot.val();
+        const mensalidade = parseFloat(dadosPagamento?.mensalidade || 0);
+
+        const totalASubtrair = inscricao + mensalidade;
+
+        // Atualiza a arrecadação subtraindo os valores
+        db.ref(caminhoArrecadacao).transaction(valorAtual => {
+          return (valorAtual || 0) - totalASubtrair;
+        });
+
+        // Remove o pagamento registrado (opcional)
+        db.ref(caminhoPagamento).remove();
+
+        // Remove o aluno
+        db.ref("alunos/" + uid).remove().then(() => {
+          alert("Aluno excluído com sucesso e arrecadação atualizada.");
+        }).catch(error => {
+          alert("Erro ao excluir aluno: " + error.message);
+        });
+      });
+    });
+  }
+}
+
+
+
+function eliminarFaltas() {
+  if (confirm("Deseja realmente eliminar todas as faltas registradas?")) {
+    db.ref("faltas").remove()
+      .then(() => {
+        alert("Todas as faltas foram eliminadas com sucesso!");
+      })
+      .catch(error => {
+        alert("Erro ao eliminar faltas: " + error.message);
+      });
+  }
+}
+
+function cadastrarAdmin() {
+  const nome = document.getElementById("nomeAdmin").value.trim();
+  const email = document.getElementById("emailAdmin").value.trim();
+  const senha = document.getElementById("senhaAdmin").value;
+
+  if (nome && email && senha) {
+    auth.createUserWithEmailAndPassword(email, senha).then(user => {
+      const uid = user.user.uid;
+      
+      // Salva apenas os dados do admin
+      db.ref("usuarios/" + uid).update({ tipo: "admin" });
+      
+      alert(`Administrador cadastrado com sucesso!\nEmail: ${email}\nSenha: ${senha}`);
+      
+      // Limpa os campos
+      document.getElementById("nomeAdmin").value = "";
+      document.getElementById("emailAdmin").value = "";
+      document.getElementById("senhaAdmin").value = "";
+    }).catch(e => alert("Erro: " + e.message));
+  } else {
+    alert("Preencha todos os campos para cadastrar o administrador.");
+  }
+}
+function formatarMes(data) {
+      const meses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+                     "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+      const mes = meses[data.getMonth()];
+      const ano = data.getFullYear();
+      return `${mes} de ${ano}`;
+    }
+
+    function carregarArrecadacaoMensal() {
+      const agora = new Date();
+      const anoMes = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}`;
+      const caminho = `arrecadacao/${anoMes}`;
+
+      document.getElementById("mesAtual").innerText = formatarMes(agora);
+
+      db.ref(caminho).on("value", snapshot => {
+        const total = snapshot.val() || 0;
+        document.getElementById("valorArrecadado").innerText = `${total.toLocaleString()} Kz`;
+      });
+    }
+
+   window.onload = () => {
+  carregarDashboard();
+  carregarArrecadacaoMensal();
+  carregarHistoricoArrecadacao();
+};
+function zerarArrecadacaoMensal() {
+  if (confirm("Tem certeza que deseja zerar toda a arrecadação mensal?")) {
+    db.ref("arrecadacao").remove().then(() => {
+      alert("Arrecadação mensal zerada com sucesso.");
+      carregarArrecadacaoMensal(); // recarrega a interface
+    });
+  }
+}
+ function carregarPagamentosAdmin() {
+    const hoje = new Date();
+    const mesAno = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+
+    const lista = document.getElementById("listaPagamentosAdmin");
+    lista.innerHTML = "Carregando...";
+
+    db.ref(`pagamentosPropina/${mesAno}`).on("value", snapshot => {
+      lista.innerHTML = "";
+      if (snapshot.exists()) {
+        snapshot.forEach(child => {
+          const pagamento = child.val();
+          const item = document.createElement("li");
+          item.textContent = `${pagamento.nome} (${pagamento.curso}) - ${pagamento.valor} Kz - ${pagamento.dataPagamento}`;
+          lista.appendChild(item);
+        });
+      } else {
+        lista.innerHTML = "<li>Nenhum pagamento registrado neste mês.</li>";
+      }
+    });
+  }
+
+  // Chama automaticamente ao carregar
+  carregarPagamentosAdmin();
+  function cadastrarSecretaria() {
+  const nome = document.getElementById("nomeSecretaria").value.trim();
+  const email = document.getElementById("emailSecretaria").value.trim();
+  const senha = document.getElementById("senhaSecretaria").value;
+
+  if (nome && email && senha) {
+    auth.createUserWithEmailAndPassword(email, senha)
+      .then(user => {
+        const uid = user.user.uid;
+
+        db.ref("usuarios/" + uid).set({ tipo: "secretaria", nome, email });
+
+        alert(`Secretária cadastrada com sucesso!\nEmail: ${email}\nSenha: ${senha}`);
+
+        // Limpar os campos
+        document.getElementById("nomeSecretaria").value = "";
+        document.getElementById("emailSecretaria").value = "";
+        document.getElementById("senhaSecretaria").value = "";
+      })
+      .catch(e => alert("Erro: " + e.message));
+  } else {
+    alert("Preencha todos os campos para cadastrar a secretária.");
+  }
+}
+function carregarHistoricoArrecadacao() {
+  const lista = document.getElementById("historicoArrecadacoes");
+  db.ref("arrecadacao").once("value").then(snapshot => {
+    lista.innerHTML = "";
+    const dados = snapshot.val() || {};
+
+    const mesesOrdenados = Object.keys(dados).sort().reverse(); // mostrar do mais recente
+
+    if (mesesOrdenados.length === 0) {
+      lista.innerHTML = "<li>Nenhum registro de arrecadação anterior.</li>";
+      return;
+    }
+
+    mesesOrdenados.forEach(mes => {
+      const valor = dados[mes];
+      const li = document.createElement("li");
+
+      const [ano, numeroMes] = mes.split("-");
+      const nomesMeses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+      const mesFormatado = `${nomesMeses[parseInt(numeroMes) - 1]} de ${ano}`;
+
+      li.textContent = `${mesFormatado}: ${valor.toLocaleString()} Kz`;
+      lista.appendChild(li);
+    });
+  });
+}
+
+  </script>
+</body>
+</html>

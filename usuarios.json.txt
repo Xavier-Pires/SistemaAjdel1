@@ -1,0 +1,13 @@
+{
+  "usuarios": {
+    "uid_secretaria_exemplo": {
+      "tipo": "secretaria"
+    },
+    "uid_professor_exemplo": {
+      "tipo": "professor"
+    },
+    "uid_admin_exemplo": {
+      "tipo": "admin"
+    }
+  }
+}
